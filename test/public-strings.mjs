@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { check, resetCounters, section, summary } from "./harness.mjs";
+import { check, connect, resetCounters, section, summary } from "./harness.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sha256 = (s) => createHash("sha256").update(s, "utf8").digest("hex").slice(0, 16);
@@ -28,6 +28,7 @@ const BLOCK = {
 	R0: "f7118fc9c3a9dfcd",
 	R1: "ea32ac4c70236ae4",
 	PJ1: "aaaaf511643b6495",
+	PI1: "c4922dcb5203efff",
 };
 
 const pin = (id, label, value) => {
@@ -48,6 +49,16 @@ section("package.json");
 {
 	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
 	pin("PJ1", "package.json description", pkg.description);
+}
+
+section("served by a default server (stdio)");
+{
+	const client = await connect();
+	const { tools } = await client.listTools();
+	const info = tools.find((t) => t.name === "platform_info");
+	check("platform_info is listed (control)", info != null);
+	pin("PI1", "platform_info tool description", info?.description);
+	await client.close();
 }
 
 section("control: the hash check refuses a one-byte change");

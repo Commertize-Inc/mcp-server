@@ -563,7 +563,7 @@ export const registerTools = (
 		{
 			title: "About Commertize",
 			description:
-				"Curated reference text an agent should read before using the other tools: what Commertize is, what it lists, how offerings are structured, how investor and sponsor verification works, and exactly what agents can and cannot do through public interfaces. Static text, not live data.",
+				"Static reference text about Commertize and this server, plus a machine-readable list of the tools this server registers. Read it first. Not live data.",
 			inputSchema: {},
 			outputSchema: {
 				...envelopeShape,

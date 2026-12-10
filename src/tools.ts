@@ -118,7 +118,7 @@ const fail = (
 };
 
 const OFFERINGS_DISABLED_MESSAGE =
-	"The offerings tools are disabled on this server instance. They are off by default and require an explicit COMMERTIZE_MCP_ENABLE_OFFERINGS=1 (and no COMMERTIZE_MCP_DISABLE_OFFERINGS=1 override). No listing data will be returned.";
+	"The offerings tools are disabled on this server instance. They are off by default and require an explicit COMMERTIZE_MCP_ENABLE_OFFERINGS=1. No listing data will be returned.";
 
 const disabled = (emptyPayload: Record<string, unknown>): CallToolResult =>
 	toResult(

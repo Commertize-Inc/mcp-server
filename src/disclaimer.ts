@@ -5,7 +5,7 @@
  * language test asserts the four load-bearing clauses are still present.
  */
 export const DISCLAIMER =
-	"Informational only. Securities are offered under Regulation D to verified investors. " +
+	"Informational only. " +
 	"Nothing provided by this server is an offer to sell or a solicitation of an offer to buy " +
 	"any security, and nothing here is investment, legal, or tax advice or a recommendation. " +
 	"Agent access is informational; it confers no authority to transact. " +

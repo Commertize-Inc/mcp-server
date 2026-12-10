@@ -108,7 +108,7 @@ section("platform_info");
 	check(
 		"platform_info: markdown is the curated file",
 		typeof payload.markdown === "string" &&
-			payload.markdown.includes("Commertize is a digital capital markets platform")
+			payload.markdown.includes("Commertize is built for autonomous agents.")
 	);
 	// CHANGED 2026-09-02 to false (a write tool existed), and BACK to true on
 	// 2026-09-10: that write's route is not mounted in production, so against
@@ -128,7 +128,7 @@ section("platform_info");
 	check(
 		"platform_info: states agents cannot transact",
 		(payload.markdown ?? "").includes(
-			"No tool in this server can transact"
+			"no tool can write, transact or create an obligation"
 		)
 	);
 	// Positive control for the empty WRITE_TOOLS list: every tool this server

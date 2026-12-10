@@ -29,6 +29,7 @@ const BLOCK = {
 	R1: "ea32ac4c70236ae4",
 	PJ1: "aaaaf511643b6495",
 	PI1: "c4922dcb5203efff",
+	PI2: "525d1ad864ea9b7e",
 };
 
 const pin = (id, label, value) => {
@@ -58,7 +59,14 @@ section("served by a default server (stdio)");
 	const info = tools.find((t) => t.name === "platform_info");
 	check("platform_info is listed (control)", info != null);
 	pin("PI1", "platform_info tool description", info?.description);
+	const res = await client.callTool({ name: "platform_info", arguments: {} });
+	pin("PI2", "platform_info markdown as served", res.structuredContent?.markdown);
 	await client.close();
+}
+
+section("content/platform-info.md");
+{
+	pin("PI2", "file on disk", await readFile(path.join(ROOT, "content", "platform-info.md"), "utf8"));
 }
 
 section("control: the hash check refuses a one-byte change");

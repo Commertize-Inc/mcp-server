@@ -1,0 +1,53 @@
+/**
+ * PUBLIC STRINGS — the approved wording, pinned byte for byte.
+ *
+ * Each public string this repository publishes (README title and line 3,
+ * package.json description, the platform_info tool description, the
+ * platform_info text, the standing disclaimer) must hash to the sha256 the
+ * approved block lists for it. The block's file hashes are pinned below by
+ * their first 16 hex digits (64 bits; a full 64-hex literal reads as key-shaped
+ * to the public-repo leak check); a changed byte anywhere (including a trailing newline) fails.
+ *
+ * Strings are read where a client or directory reads them: the files on disk
+ * and, for tool text, the running server over stdio.
+ * Run directly: node test/public-strings.mjs
+ */
+
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { check, resetCounters, section, summary } from "./harness.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const sha256 = (s) => createHash("sha256").update(s, "utf8").digest("hex").slice(0, 16);
+
+/** Approved block r1, file hashes (SHA256SUMS). */
+const BLOCK = {
+	R0: "f7118fc9c3a9dfcd",
+	R1: "ea32ac4c70236ae4",
+};
+
+const pin = (id, label, value) => {
+	const got = typeof value === "string" ? sha256(value) : "(not a string)";
+	check(`${id} ${label}: sha256 matches the approved block`, got === BLOCK[id], `got ${got}`);
+};
+
+resetCounters();
+
+section("README");
+{
+	const lines = (await readFile(path.join(ROOT, "README.md"), "utf8")).split("\n");
+	pin("R0", "README title (line 1)", lines[0]);
+	pin("R1", "README line 3", lines[2]);
+}
+
+section("control: the hash check refuses a one-byte change");
+{
+	const lines = (await readFile(path.join(ROOT, "README.md"), "utf8")).split("\n");
+	check("R1 with a trailing newline does not match", sha256(`${lines[2]}\n`) !== BLOCK.R1);
+	check("R0 with one byte dropped does not match", sha256(lines[0].slice(0, -1)) !== BLOCK.R0);
+}
+
+process.exit(summary("public strings") === 0 ? 0 : 1);

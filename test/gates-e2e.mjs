@@ -57,17 +57,13 @@ const allOn = () =>
 
 /** The surface a default, unconfigured server must show. Exact set. */
 const DEFAULT_TOOLS = [
-	"list_offerings",
-	"get_offering",
 	"get_news",
 	"get_article",
 	// get_platform_stats is REMOVED (2026-09-26): the backend now
 	// requires a signed-in session, and the counts must not reach agents.
 	"platform_info",
-	"search_offerings",
-	"compare_offerings",
-	"list_sponsors",
-	"get_sponsor",
+	// The six offering, sponsor and screener tools are gated at registration
+	// on the offerings gate since 2026-11-19 (published-surface.mjs).
 ];
 
 const info = async (client) => {
@@ -112,7 +108,7 @@ section("1. default server: neither tool exists, in either document");
 	 * check that fails if someone "fixes" the manifest by not registering
 	 * anything. */
 	check(
-		"the default surface is exactly the nine deployed tools",
+		"the default surface is exactly the three published tools",
 		JSON.stringify([...listed].sort()) ===
 			JSON.stringify([...DEFAULT_TOOLS].sort()),
 		listed.join(",")
@@ -165,7 +161,7 @@ section("3. gate open: all three tools return");
 		check(`${name} present in tools/list when enabled`, listed.includes(name));
 	}
 	check(
-		"the open surface is the default nine plus exactly these three",
+		"the open surface is the default three plus exactly these three",
 		listed.length === DEFAULT_TOOLS.length + GATED.length,
 		String(listed.length)
 	);

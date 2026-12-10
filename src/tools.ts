@@ -170,7 +170,12 @@ export const registerTools = (
 	/* ---------------------------------------------------------- */
 	/* list_offerings                                              */
 	/* ---------------------------------------------------------- */
-	server.registerTool(
+	/* Gated at REGISTRATION on the offerings gate (2026-11-19): closed by
+	 * default, so list_offerings and get_offering are absent from tools/list,
+	 * not merely refused when called. The call-time check stays as a second
+	 * layer. */
+	const offeringsListed = !config.offeringsDisabled;
+	if (offeringsListed) server.registerTool(
 		"list_offerings",
 		{
 			title: "List Commertize marketplace offerings",
@@ -291,7 +296,7 @@ export const registerTools = (
 	/* ---------------------------------------------------------- */
 	/* get_offering                                                */
 	/* ---------------------------------------------------------- */
-	server.registerTool(
+	if (offeringsListed) server.registerTool(
 		"get_offering",
 		{
 			title: "Get one Commertize offering",
@@ -622,8 +627,8 @@ export const registerTools = (
 				can_transact: false,
 				write_tools: writeTools,
 				tools: onSurface([
-					"list_offerings",
-					"get_offering",
+					// Same predicate as the registration above.
+					...(offeringsListed ? ["list_offerings", "get_offering"] : []),
 					// Upstream route not mounted in production; see the gate block
 					// below `registerTools` for the probe that established it.
 					...(config.disclosureDisabled ? [] : ["get_disclosure_package"]),
@@ -637,7 +642,8 @@ export const registerTools = (
 					// asserts this list against `tools/list`. A second hand-written
 					// copy of the screener tool names is how it would come to
 					// under-report them.
-					...SCREENER_TOOL_NAMES,
+					// Registered only with the offerings gate open (screenerTools.ts).
+					...(offeringsListed ? SCREENER_TOOL_NAMES : []),
 					// Same reasoning, plus a gate: these are registered only when the
 					// opt-in is set, so the condition here is the same expression
 					// `registerSandboxTools` returns on. One predicate, two readers.

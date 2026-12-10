@@ -53,6 +53,11 @@ export const createServer = (surface: ToolSurface = "stdio"): McpServer => {
 	 * own module. Both calls hit the same `McpServer`, so the
 	 * tools are indistinguishable to a client — `tools/list` is one flat list
 	 * and the portal gateway authorizes all of them identically.
+	 *
+	 * Gated at REGISTRATION on the offerings gate (2026-11-19): with the gate
+	 * closed, which is the default, `registerScreenerTools` returns without
+	 * registering anything, so a directory reading `tools/list` sees only
+	 * get_news, get_article and platform_info.
 	 */
 	registerScreenerTools(server);
 	/* The sponsor inquiry: a write to a mounted public route, gated on the

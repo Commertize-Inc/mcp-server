@@ -43,6 +43,7 @@ const SUITES = [
 	["platform reads e2e (stub upstream)", "platform-reads-e2e.mjs", { live: false }],
 	["language", "language-check.mjs", { live: false }],
 	["readme directory profile (offline)", "readme-profile.mjs", { live: false }],
+	["published surface (offline)", "published-surface.mjs", { live: false }],
 ];
 
 const run = (file) =>

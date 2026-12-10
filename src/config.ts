@@ -44,8 +44,10 @@ export const config = {
 	requestTimeoutMs: int(process.env.COMMERTIZE_REQUEST_TIMEOUT_MS, 10_000),
 
 	/**
-	 * Gate for the offerings tools. `list_offerings` /
-	 * `get_offering` return listing data only when
+	 * Gate for the offerings tools. Since 2026-11-19 it is applied at
+	 * REGISTRATION: with it closed, `list_offerings`, `get_offering` and the
+	 * four screener tools are not registered at all. They are listed, and
+	 * return listing data, only when
 	 * `COMMERTIZE_MCP_ENABLE_OFFERINGS=1` (exact string) AND the emergency
 	 * kill switch `COMMERTIZE_MCP_DISABLE_OFFERINGS` is not "1".
 	 *

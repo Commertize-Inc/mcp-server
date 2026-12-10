@@ -484,11 +484,17 @@ section("5. offerings kill switch overrides the enable flag");
 		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
 		COMMERTIZE_MCP_DISABLE_OFFERINGS: "1",
 	});
+	// Since 2026-11-19 the gate is applied at registration: a closed gate
+	// means the tool does not exist, so the protocol refuses the call and no
+	// envelope (and no offering row) comes back.
+	const listed = (await client.listTools()).tools.map((t) => t.name);
+	check("kill switch: list_offerings not listed", !listed.includes("list_offerings"), listed.join(","));
+	check("kill switch: get_offering not listed", !listed.includes("get_offering"), listed.join(","));
 	const { result, payload } = await call(client, "list_offerings");
-	check("kill switch: list_offerings disabled", result.isError === true && payload.error?.code === "TOOL_DISABLED");
-	check("kill switch: no offerings returned", payload.offerings.length === 0);
+	check("kill switch: list_offerings refused", result.isError === true && result.structuredContent === undefined);
+	check("kill switch: no offerings returned", !Array.isArray(payload?.offerings));
 	const detail = await call(client, "get_offering", { offering_id: "anything" });
-	check("kill switch: get_offering disabled", detail.result.isError === true && detail.payload.error?.code === "TOOL_DISABLED");
+	check("kill switch: get_offering refused", detail.result.isError === true && detail.result.structuredContent === undefined);
 	const news = await call(client, "get_news", { limit: 1 });
 	check("kill switch: news unaffected", news.result.isError !== true, JSON.stringify(news.payload?.error ?? null));
 	check("kill switch: news came from this section's own stub", stub.paths.includes("/api/news"), stub.paths.join(","));
@@ -514,17 +520,22 @@ section("6. offerings default CLOSED (offerings gate)");
 		COMMERTIZE_MCP_ENABLE_OFFERINGS: "",
 		COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
 	});
+	const defaultListed = (await client.listTools()).tools.map((t) => t.name);
+	check(
+		"default: neither offering tool is listed with no env",
+		!defaultListed.includes("list_offerings") && !defaultListed.includes("get_offering"),
+		defaultListed.join(",")
+	);
 	const list = await call(client, "list_offerings");
 	check(
-		"default: list_offerings disabled with no env",
-		list.result.isError === true && list.payload.error?.code === "TOOL_DISABLED",
-		list.payload.error?.code
+		"default: list_offerings refused with no env (protocol error, no envelope)",
+		list.result.isError === true && list.result.structuredContent === undefined
 	);
-	check("default: no offerings returned", list.payload.offerings.length === 0);
+	check("default: no offerings returned", !Array.isArray(list.payload?.offerings));
 	const detail = await call(client, "get_offering", { offering_id: "anything" });
 	check(
-		"default: get_offering disabled with no env",
-		detail.result.isError === true && detail.payload.error?.code === "TOOL_DISABLED"
+		"default: get_offering refused with no env",
+		detail.result.isError === true && detail.result.structuredContent === undefined
 	);
 	const news = await call(client, "get_news", { limit: 1 });
 	check("default: news unaffected", news.result.isError !== true, JSON.stringify(news.payload?.error ?? null));
@@ -540,11 +551,11 @@ section("6. offerings default CLOSED (offerings gate)");
 			COMMERTIZE_MCP_ENABLE_OFFERINGS: junk,
 			COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
 		});
-		const r = await call(c, "list_offerings");
+		const junkListed = (await c.listTools()).tools.map((t) => t.name);
 		check(
 			`default: ENABLE=${JSON.stringify(junk)} does not open the gate`,
-			r.result.isError === true && r.payload.error?.code === "TOOL_DISABLED",
-			r.payload.error?.code
+			!junkListed.includes("list_offerings") && junkListed.includes("get_news"),
+			junkListed.join(",")
 		);
 		await c.close();
 	}

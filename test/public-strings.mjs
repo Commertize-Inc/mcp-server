@@ -80,6 +80,34 @@ section("disclaimer constant (built)");
 	check("DS1 carries no Regulation D sentence", !/Regulation D/.test(DISCLAIMER));
 }
 
+section("no server instructions string");
+{
+	const plain = await connect();
+	check("stdio, default gates: initialize carries no instructions", plain.getInstructions() === undefined, String(plain.getInstructions()).slice(0, 80));
+	await plain.close();
+	const open = await connect({
+		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+		COMMERTIZE_MCP_ENABLE_SANDBOX: "1",
+		COMMERTIZE_MCP_ENABLE_X402: "1",
+		COMMERTIZE_MCP_ENABLE_MEMO: "1",
+		COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
+		COMMERTIZE_MCP_ENABLE_INQUIRY: "1",
+	});
+	check("stdio, every gate open: initialize carries no instructions", open.getInstructions() === undefined);
+	check("stdio, every gate open: the server still answers (control)", (await open.listTools()).tools.length > 3);
+	await open.close();
+	const { createServer } = await import(path.join(ROOT, "dist", "index.js"));
+	const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+	const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+	const s = createServer("http");
+	const [a, b] = InMemoryTransport.createLinkedPair();
+	await s.connect(a);
+	const c = new Client({ name: "public-strings", version: "0" });
+	await c.connect(b);
+	check("keyed http server: initialize carries no instructions", c.getInstructions() === undefined);
+	await c.close();
+}
+
 section("control: the hash check refuses a one-byte change");
 {
 	const lines = (await readFile(path.join(ROOT, "README.md"), "utf8")).split("\n");

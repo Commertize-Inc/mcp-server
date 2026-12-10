@@ -35,7 +35,8 @@ section("certified strings, byte-exact");
 	check("old description line is absent from README (apx-2965904744)", !lines.some((l) => apx(l) === "apx-2965904744"));
 	check("disclaimer line is apx-92c1f4514d", lines.some((l) => apx(l) === "apx-92c1f4514d"));
 	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-	check("package.json description is apx-2965904744", apx(pkg.description) === "apx-2965904744", pkg.description);
+	// The package.json description (PJ1) is pinned by sha256 in public-strings.mjs.
+	check("package.json description is no longer apx-2965904744", typeof pkg.description === "string" && apx(pkg.description) !== "apx-2965904744", pkg.description);
 }
 
 section("tool table = working default tools");

@@ -27,6 +27,7 @@ const sha256 = (s) => createHash("sha256").update(s, "utf8").digest("hex").slice
 const BLOCK = {
 	R0: "f7118fc9c3a9dfcd",
 	R1: "ea32ac4c70236ae4",
+	PJ1: "aaaaf511643b6495",
 };
 
 const pin = (id, label, value) => {
@@ -41,6 +42,12 @@ section("README");
 	const lines = (await readFile(path.join(ROOT, "README.md"), "utf8")).split("\n");
 	pin("R0", "README title (line 1)", lines[0]);
 	pin("R1", "README line 3", lines[2]);
+}
+
+section("package.json");
+{
+	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
+	pin("PJ1", "package.json description", pkg.description);
 }
 
 section("control: the hash check refuses a one-byte change");

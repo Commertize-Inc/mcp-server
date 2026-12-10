@@ -484,7 +484,7 @@ section("5. offerings kill switch overrides the enable flag");
 		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
 		COMMERTIZE_MCP_DISABLE_OFFERINGS: "1",
 	});
-	// Since 2026-11-19 the gate is applied at registration: a closed gate
+	// The gate is applied at registration: a closed gate
 	// means the tool does not exist, so the protocol refuses the call and no
 	// envelope (and no offering row) comes back.
 	const listed = (await client.listTools()).tools.map((t) => t.name);

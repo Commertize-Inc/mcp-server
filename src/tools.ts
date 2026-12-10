@@ -171,7 +171,7 @@ export const registerTools = (
 	/* ---------------------------------------------------------- */
 	/* list_offerings                                              */
 	/* ---------------------------------------------------------- */
-	/* Gated at REGISTRATION on the offerings gate (2026-11-19): closed by
+	/* Gated at REGISTRATION on the offerings gate: closed by
 	 * default, so list_offerings and get_offering are absent from tools/list,
 	 * not merely refused when called. The call-time check stays as a second
 	 * layer. */

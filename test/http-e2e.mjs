@@ -497,7 +497,7 @@ section("3. the allowlist is enforced by name, before dispatch");
 	check("file_sponsor_inquiry IS listed (gate open)", listed.includes("file_sponsor_inquiry"));
 	check("the reads are listed", ["platform_info", "get_news", "get_article"].every((n) => listed.includes(n)));
 	// Offerings gate closed in this suite: the six offering, sponsor and
-	// screener tools are not registered over HTTP either (2026-11-19).
+	// screener tools are not registered over HTTP either.
 	check(
 		"no offering, sponsor or screener tool is listed over HTTP by default",
 		["list_offerings", "get_offering", "search_offerings", "compare_offerings", "list_sponsors", "get_sponsor"].every((n) => !listed.includes(n)),

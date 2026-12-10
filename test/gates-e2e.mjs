@@ -63,7 +63,7 @@ const DEFAULT_TOOLS = [
 	// requires a signed-in session, and the counts must not reach agents.
 	"platform_info",
 	// The six offering, sponsor and screener tools are gated at registration
-	// on the offerings gate since 2026-11-19 (published-surface.mjs).
+	// on the offerings gate (published-surface.mjs).
 ];
 
 const info = async (client) => {

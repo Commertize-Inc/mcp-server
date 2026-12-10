@@ -434,7 +434,7 @@ section("5. the offerings gate closes ALL FOUR new tools");
 		["list_sponsors", {}],
 		["get_sponsor", { sponsor: "sp-1" }],
 	];
-	// Since 2026-11-19 the gate is applied at REGISTRATION: a closed gate means
+	// The gate is applied at REGISTRATION: a closed gate means
 	// the four tools are absent from tools/list and the protocol refuses them.
 	const gatedListed = (await client.listTools()).tools.map((t) => t.name);
 	for (const [tool, args] of probes) {

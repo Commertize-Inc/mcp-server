@@ -48,7 +48,7 @@ export const createServer = (surface: ToolSurface = "stdio"): McpServer => {
 	 * tools are indistinguishable to a client — `tools/list` is one flat list
 	 * and the portal gateway authorizes all of them identically.
 	 *
-	 * Gated at REGISTRATION on the offerings gate (2026-11-19): with the gate
+	 * Gated at REGISTRATION on the offerings gate: with the gate
 	 * closed, which is the default, `registerScreenerTools` returns without
 	 * registering anything, so a directory reading `tools/list` sees only
 	 * get_news, get_article and platform_info.

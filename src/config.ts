@@ -13,6 +13,13 @@ const int = (raw: string | undefined, fallback: number): number => {
 	return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 };
 
+/**
+ * A kill switch fails CLOSED: unset, empty or exactly "0" means "not set";
+ * every other value, including a malformed one, means "stop".
+ */
+const killSwitchSet = (raw: string | undefined): boolean =>
+	raw !== undefined && raw !== "" && raw !== "0";
+
 export const config = {
 	/** Base URL of the Commertize public API. */
 	apiBaseUrl: (
@@ -44,20 +51,23 @@ export const config = {
 	requestTimeoutMs: int(process.env.COMMERTIZE_REQUEST_TIMEOUT_MS, 10_000),
 
 	/**
-	 * Gate for the offerings tools. Since 2026-11-19 it is applied at
-	 * REGISTRATION: with it closed, `list_offerings`, `get_offering` and the
-	 * four screener tools are not registered at all. They are listed, and
+	 * Gate for the offerings tools, applied at REGISTRATION: with it closed,
+	 * `list_offerings`, `get_offering`, the four screener tools and
+	 * `get_disclosure_package` are not registered at all. They are listed, and
 	 * return listing data, only when
 	 * `COMMERTIZE_MCP_ENABLE_OFFERINGS=1` (exact string) AND the emergency
-	 * kill switch `COMMERTIZE_MCP_DISABLE_OFFERINGS` is not "1".
+	 * kill switch `COMMERTIZE_MCP_DISABLE_OFFERINGS` is unset, empty or
+	 * exactly "0".
 	 *
 	 * The default is DISABLED. Offering data can include Rule 506(b)
 	 * offerings, and 506(b) permits no general solicitation.
 	 * A missing, empty, or malformed environment therefore
-	 * must not open the gate — only the exact value "1" does.
+	 * must not open the gate — only the exact value "1" does. The kill switch
+	 * fails the other way: any other non-empty value ("true", "yes", "1 ")
+	 * closes the gate, so a mistyped emergency stop still stops.
 	 */
 	offeringsDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_OFFERINGS === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_OFFERINGS) ||
 		process.env.COMMERTIZE_MCP_ENABLE_OFFERINGS !== "1",
 
 	/**

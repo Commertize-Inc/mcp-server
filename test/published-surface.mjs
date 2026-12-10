@@ -167,6 +167,27 @@ section("5. the disclosure opt-in cannot reopen an offering tool while the offer
 	await open.close();
 }
 
+section("7. the kill switch fails closed: any non-empty value other than \"0\" disables");
+{
+	for (const v of ["true", "yes", "1 ", "1", "on"]) {
+		const c = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_OFFERINGS: "1", COMMERTIZE_MCP_DISABLE_OFFERINGS: v });
+		const listed = (await c.listTools()).tools.map((t) => t.name).sort();
+		check(`ENABLE=1, DISABLE=${JSON.stringify(v)}: back to the three`, JSON.stringify(listed) === JSON.stringify(PUBLISHED), listed.join(","));
+		await c.close();
+	}
+	// Controls: an empty or "0" kill switch leaves an opened gate open.
+	for (const v of ["", "0"]) {
+		const c = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_OFFERINGS: "1", COMMERTIZE_MCP_DISABLE_OFFERINGS: v });
+		const listed = (await c.listTools()).tools.map((t) => t.name);
+		check(
+			`control: ENABLE=1, DISABLE=${JSON.stringify(v)}: the six offering tools are listed`,
+			GATED.every(([name]) => listed.includes(name)),
+			listed.join(",")
+		);
+		await c.close();
+	}
+}
+
 section("6. platform_info lists the platform read tools when they are registered");
 {
 	const c = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_PLATFORM_READS: "1" });

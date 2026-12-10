@@ -50,7 +50,18 @@ export const connect = async (env = {}) => {
 	const transport = new StdioClientTransport({
 		command: process.execPath,
 		args: [SERVER_ENTRY],
-		env: { ...process.env, ...env },
+		// Gate flags are CLEARED from the inherited environment, so a shell
+		// that happens to export COMMERTIZE_MCP_ENABLE_* (or DISABLE_*) cannot
+		// turn a "default surface" check into a check of some other surface.
+		// A test that wants a gate open passes it explicitly in `env`.
+		env: {
+			...Object.fromEntries(
+				Object.entries(process.env).filter(
+					([k]) => !/^COMMERTIZE_MCP_(ENABLE|DISABLE)_/.test(k)
+				)
+			),
+			...env,
+		},
 		stderr: "pipe",
 	});
 	const client = new Client({ name: "commertize-mcp-test", version: "0.1.0" });

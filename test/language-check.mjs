@@ -3,7 +3,7 @@
  *
  * House rule: no performance promises in anything we publish. This scans the
  * prose that actually reaches a reader — the curated platform text, the
- * README, the disclaimer, and the tool titles/descriptions
+ * README, the skill draft, the disclaimer, and the tool titles/descriptions
  * and server instructions as the protocol reports them (not as they appear in
  * source, so a rename can't sneak past).
  *
@@ -83,6 +83,7 @@ section("authored prose files");
 for (const rel of [
 	"content/platform-info.md",
 	"README.md",
+	"commertize-skill/SKILL.md",
 ]) {
 	let text;
 	try {
@@ -175,7 +176,7 @@ section("no internal flags in shipped prose");
 		/\bcounsel-gated\b/i,
 		/\bH1\b|\bM[124]\b/,
 	];
-	for (const rel of ["content/platform-info.md"]) {
+	for (const rel of ["content/platform-info.md", "commertize-skill/SKILL.md"]) {
 		const text = await readFile(path.join(ROOT, rel), "utf8").catch(() => "");
 		const hits = INTERNAL.filter((re) => re.test(text)).map((re) => String(re));
 		check(`${rel}: no internal codenames`, hits.length === 0, hits.join(", "));

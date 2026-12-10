@@ -120,6 +120,17 @@ section("platform_info");
 		JSON.stringify(payload.capabilities?.write_tools) === JSON.stringify(WRITE_TOOLS)
 	);
 	check("platform_info: declares can_transact false", payload.capabilities?.can_transact === false);
+	check("platform_info: stdio declares requires_authentication false", payload.capabilities?.requires_authentication === false);
+	// Review F-5 (#51 @ a3eaf158): both fields are DERIVED now, a public
+	// contract change, so assert the other state too, not only the default.
+	{
+		const x = await connect({ COMMERTIZE_MCP_ENABLE_X402: "1" });
+		const xr = await x.callTool({ name: "platform_info", arguments: {} });
+		const xp = xr.structuredContent ?? JSON.parse(xr.content[0].text);
+		await x.close();
+		check("platform_info: ENABLE_X402=1 flips can_transact to true", xp.capabilities?.can_transact === true, JSON.stringify(xp.capabilities?.can_transact));
+		check("platform_info: stdio requires_authentication stays false with x402 open", xp.capabilities?.requires_authentication === false);
+	}
 	check(
 		"platform_info: capability tool list matches reality",
 		JSON.stringify([...(payload.capabilities?.tools ?? [])].sort()) ===

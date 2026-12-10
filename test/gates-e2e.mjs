@@ -275,4 +275,55 @@ section("5. the parse is fail-closed");
 	await killed.close();
 }
 
+/* ------------------------------------------------------------------ */
+section("6. every kill switch fails closed: ENABLE=1 + DISABLE=\"true\"");
+/* ------------------------------------------------------------------ */
+{
+	/*
+	 * Review F-1 (mcp-server #51 @ a3eaf158): only the offerings gate used the
+	 * fail-closed kill-switch parse; the other six compared DISABLE === "1",
+	 * so a typed "true" left them open. One case per gate, each with a
+	 * control (DISABLE="") proving the probe tool really appears when the
+	 * gate is open, so a red here is about the kill switch and nothing else.
+	 */
+	const { SANDBOX_TOOL_NAMES } = await import("../dist/sandboxTools.js");
+	const { X402_TOOL_NAMES } = await import("../dist/x402Tools.js");
+	const { PLATFORM_READ_TOOL_NAMES } = await import("../dist/platformTools.js");
+	const OFFERINGS_ON = {
+		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+		COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
+	};
+	const CASES = [
+		{ gate: "OFFERINGS", probe: "list_offerings", extra: {} },
+		{ gate: "SANDBOX", probe: SANDBOX_TOOL_NAMES[0], extra: {} },
+		{ gate: "X402", probe: X402_TOOL_NAMES[0], extra: {} },
+		{ gate: "MEMO", probe: "request_memo", extra: {} },
+		// The disclosure tool reads offering data: it also needs offerings open.
+		{ gate: "DISCLOSURE", probe: "get_disclosure_package", extra: OFFERINGS_ON },
+		{ gate: "INQUIRY", probe: "file_sponsor_inquiry", extra: {} },
+		{ gate: "PLATFORM_READS", probe: PLATFORM_READ_TOOL_NAMES[0], extra: {} },
+	];
+	for (const { gate, probe, extra } of CASES) {
+		const listedWith = async (disable) => {
+			const c = await connect({
+				...extra,
+				[`COMMERTIZE_MCP_ENABLE_${gate}`]: "1",
+				[`COMMERTIZE_MCP_DISABLE_${gate}`]: disable,
+			});
+			const names = (await c.listTools()).tools.map((t) => t.name);
+			await c.close();
+			return names;
+		};
+		const open = await listedWith("");
+		check(`control: ${gate} ENABLE=1 DISABLE="" lists ${probe}`, open.includes(probe), open.join(","));
+		const killed = await listedWith("true");
+		check(
+			`${gate} ENABLE=1 DISABLE="true" stays closed (${probe} absent)`,
+			!killed.includes(probe),
+			killed.join(",")
+		);
+		check(`control: ${gate} killed server still serves the default tools`, DEFAULT_TOOLS.every((n) => killed.includes(n)));
+	}
+}
+
 process.exit(summary("gates e2e") === 0 ? 0 : 1);

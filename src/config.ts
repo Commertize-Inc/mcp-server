@@ -86,7 +86,7 @@ export const config = {
 	 * unset, empty, "true", "yes", "on" are all off.
 	 */
 	sandboxDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_SANDBOX === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_SANDBOX) ||
 		process.env.COMMERTIZE_MCP_ENABLE_SANDBOX !== "1",
 
 	/**
@@ -97,7 +97,7 @@ export const config = {
 	 * terms nobody has approved should not appear in a tool list.
 	 */
 	x402Disabled:
-		process.env.COMMERTIZE_MCP_DISABLE_X402 === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_X402) ||
 		process.env.COMMERTIZE_MCP_ENABLE_X402 !== "1",
 
 	/**
@@ -127,7 +127,7 @@ export const config = {
 	 * route answers, and `AGENTS_MEMO_DISCOVERABLE=1` on the same API.
 	 */
 	memoDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_MEMO === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_MEMO) ||
 		process.env.COMMERTIZE_MCP_ENABLE_MEMO !== "1",
 
 	/**
@@ -140,7 +140,7 @@ export const config = {
 	 * on the same day. One flag per deployable unit.
 	 */
 	disclosureDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_DISCLOSURE === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_DISCLOSURE) ||
 		process.env.COMMERTIZE_MCP_ENABLE_DISCLOSURE !== "1",
 
 	/**
@@ -166,7 +166,7 @@ export const config = {
 	 * API that records the attribution.
 	 */
 	inquiryDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_INQUIRY === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_INQUIRY) ||
 		process.env.COMMERTIZE_MCP_ENABLE_INQUIRY !== "1",
 
 	/**
@@ -178,7 +178,7 @@ export const config = {
 	 * string "1" opens it, and DISABLE beats ENABLE.
 	 */
 	platformReadsDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_PLATFORM_READS === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_PLATFORM_READS) ||
 		process.env.COMMERTIZE_MCP_ENABLE_PLATFORM_READS !== "1",
 
 	/* ---------------------------------------------------------------- */

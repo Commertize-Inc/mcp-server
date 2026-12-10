@@ -4,17 +4,17 @@ Commertize is built for autonomous agents.
 
 ## This server
 
-This is Commertize's open-source MCP server. It runs locally over stdio. With its default settings it registers three read-only tools:
+This is Commertize's open-source MCP server. By default it runs locally over stdio, needs no API key or account, and registers three read-only tools:
 
 - `get_news`: published Commertize news and commentary.
 - `get_article`: one published article in full.
 - `platform_info`: this text and the list of tools this server registers.
 
-With its default settings, no tool can write, transact or create an obligation, and no API key or account is needed.
+With those default settings, no tool can write, transact or create an obligation. The same code can also be deployed over HTTP, where calls need a Commertize agent key, and an operator can switch on further tools. The `capabilities.tools` and `capabilities.write_tools` lists returned with this text name the tools on the server you are connected to. Where they differ from this section, rely on those two lists.
 
-## Commertize's hosted MCP server
+## Another Commertize MCP server
 
-Commertize also runs a hosted, read-only MCP server at https://api.commertize.com/api/mcp/public. It is listed on the official MCP registry as com.commertize/agents and needs no key.
+Commertize also runs a different, read-only MCP server at https://api.commertize.com/api/mcp/public. It has its own tool list and is not a deployment of this repository. It is listed in the MCP Registry as com.commertize/agents.
 
 ## Notes
 

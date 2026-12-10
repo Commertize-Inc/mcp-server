@@ -26,10 +26,11 @@ const sha256 = (s) => createHash("sha256").update(s, "utf8").digest("hex").slice
 /** Approved block r1, file hashes (SHA256SUMS). */
 const BLOCK = {
 	R0: "f7118fc9c3a9dfcd",
-	R1: "ea32ac4c70236ae4",
+	// R1 and PI2 are from the r4 block; the rest stand on r1.
+	R1: "a4025b2b7da22202",
 	PJ1: "aaaaf511643b6495",
 	PI1: "c4922dcb5203efff",
-	PI2: "525d1ad864ea9b7e",
+	PI2: "e08cdfd7c2983366",
 	DS1: "59fcb6ef38af7f6e",
 };
 

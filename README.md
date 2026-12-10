@@ -1,6 +1,6 @@
 # Commertize MCP server
 
-Open-source, read-only MCP server for Commertize news and commentary. It runs locally over stdio and needs no API key or account. Commertize's hosted MCP server is listed on the official MCP registry as com.commertize/agents.
+Open-source MCP server for Commertize news and commentary. By default it runs locally over stdio, registers three read-only tools and needs no API key or account. Commertize also runs a different, read-only MCP server, listed in the MCP Registry as com.commertize/agents.
 
 This listing is reference information. It is not an offer to sell or a solicitation of an offer to buy any security.
 

@@ -263,8 +263,8 @@ section("gate open: listed, advertised, and honest about what it does");
 		info.capabilities.write_tools.includes("x402_fetch"),
 	);
 	check(
-		"platform_info still says this server cannot transact securities",
-		info.capabilities.can_transact === false,
+		"platform_info says this server can transact while x402_fetch is registered",
+		info.capabilities.can_transact === true,
 	);
 
 	/*

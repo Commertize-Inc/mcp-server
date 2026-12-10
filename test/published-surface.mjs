@@ -188,6 +188,80 @@ section("7. the kill switch fails closed: any non-empty value other than \"0\" d
 	}
 }
 
+section("8. platform_info says whether the surface needs a credential");
+{
+	// stdio: the local server needs no key.
+	const c = await connect(CLOSED);
+	const p = (await c.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("stdio: capabilities.requires_authentication === false", p.capabilities?.requires_authentication === false, JSON.stringify(p.capabilities?.requires_authentication));
+	await c.close();
+
+	// http: the keyed deployment refuses every request without a bearer key,
+	// so the same server built for that surface must say so.
+	const { createServer } = await import(path.join(ROOT, "dist", "index.js"));
+	const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+	const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+	const s = createServer("http");
+	const [a, b] = InMemoryTransport.createLinkedPair();
+	await s.connect(a);
+	const h = new Client({ name: "published-surface", version: "0" });
+	await h.connect(b);
+	const hp = (await h.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("http: platform_info answers (control)", typeof hp.markdown === "string" && hp.markdown.length > 0);
+	check("http: capabilities.requires_authentication === true", hp.capabilities?.requires_authentication === true, JSON.stringify(hp.capabilities?.requires_authentication));
+	await h.close();
+}
+
+section("9. can_transact follows the payment tool's registration");
+{
+	// Default: no payment tool, so nothing can transact.
+	const d = await connect(CLOSED);
+	const dp = (await d.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("default: capabilities.can_transact === false", dp.capabilities?.can_transact === false, JSON.stringify(dp.capabilities?.can_transact));
+	await d.close();
+	// x402 on: x402_fetch relays a payment the caller signed, so the server
+	// can complete a transaction and must say so.
+	const x = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_X402: "1" });
+	const xl = (await x.listTools()).tools.map((t) => t.name);
+	const xp = (await x.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("control: ENABLE_X402=1 lists x402_fetch", xl.includes("x402_fetch"), xl.join(","));
+	check("ENABLE_X402=1: capabilities.can_transact === true", xp.capabilities?.can_transact === true, JSON.stringify(xp.capabilities?.can_transact));
+	await x.close();
+	// Kill switch on x402: back to false.
+	const k = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_X402: "1", COMMERTIZE_MCP_DISABLE_X402: "1" });
+	const kp = (await k.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("ENABLE_X402=1 + DISABLE_X402=1: capabilities.can_transact === false", kp.capabilities?.can_transact === false, JSON.stringify(kp.capabilities?.can_transact));
+	await k.close();
+
+	// HTTP surface with x402 on: the payment tools are stdio-only, so the
+	// keyed server neither lists x402_fetch nor claims it can transact.
+	// Config is read at module load, so this runs in a child process with
+	// its own environment.
+	const { execFile } = await import("node:child_process");
+	const { promisify } = await import("node:util");
+	const probe = `
+		const { createServer } = await import(${JSON.stringify(path.join(ROOT, "dist", "index.js"))});
+		const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+		const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+		const s = createServer("http");
+		const [a, b] = InMemoryTransport.createLinkedPair();
+		await s.connect(a);
+		const c = new Client({ name: "probe", version: "0" });
+		await c.connect(b);
+		const listed = (await c.listTools()).tools.map((t) => t.name);
+		const p = (await c.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+		process.stdout.write(JSON.stringify({ listed, can_transact: p.capabilities?.can_transact }));
+		await c.close();
+	`;
+	const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", probe], {
+		cwd: ROOT,
+		env: { ...process.env, ...CLOSED, COMMERTIZE_MCP_ENABLE_X402: "1" },
+	});
+	const out = JSON.parse(stdout);
+	check("http, ENABLE_X402=1: x402_fetch is not listed (control)", !out.listed.includes("x402_fetch"), out.listed.join(","));
+	check("http, ENABLE_X402=1: capabilities.can_transact === false", out.can_transact === false, JSON.stringify(out.can_transact));
+}
+
 section("6. platform_info lists the platform read tools when they are registered");
 {
 	const c = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_PLATFORM_READS: "1" });

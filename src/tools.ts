@@ -623,9 +623,14 @@ export const registerTools = (
 				// here would have gone on claiming a write surface `tools/list` no
 				// longer carries.
 				read_only: writeTools.length === 0,
-				// The reads need none; `request_memo` needs COMMERTIZE_AGENT_KEY.
-				requires_authentication: false,
-				can_transact: false,
+				// stdio needs no credential. The HTTP surface is the keyed
+				// deployment: every request needs a bearer key, so it says true.
+				requires_authentication: surface === "http",
+				// Derived like `read_only`: true exactly when the payment tool is
+				// registered on this surface (`x402_fetch` relays a payment the
+				// caller signed, which completes a transaction). Same predicate
+				// as `registerX402Tools`, filtered to the surface.
+				can_transact: onSurface(config.x402Disabled ? [] : ["x402_fetch"]).length > 0,
 				write_tools: writeTools,
 				tools: onSurface([
 					// Same predicate as the registration above.

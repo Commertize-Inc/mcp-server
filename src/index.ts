@@ -33,18 +33,12 @@ import {
 export const createServer = (surface: ToolSurface = "stdio"): McpServer => {
 	const server = new McpServer(
 		{ name: "commertize", version: "0.1.0" },
-		{
-			capabilities: { tools: {} },
-			instructions:
-				"Commertize is a digital capital markets platform for real-world assets. " +
-				"This server exposes PUBLIC, READ-ONLY marketplace data: offerings and their " +
-				"public terms, platform statistics, published news and commentary, and curated " +
-				"platform reference text. Call platform_info first if you are unfamiliar with " +
-				"the platform. Nothing here is an offer, a solicitation, or a recommendation, " +
-				"and no tool can transact or create an obligation. Every response carries an " +
-				"as_of timestamp, the upstream source URL, and a disclaimer — carry them into " +
-				"anything you report. Null means not disclosed; it never means zero.",
-		}
+		/*
+		 * No `instructions` string: the previous one described offering data
+		 * and platform statistics this server does not serve by default.
+		 * Deleted; nothing replaces it until new wording is approved.
+		 */
+		{ capabilities: { tools: {} } }
 	);
 
 	registerTools(server, surface);
@@ -53,6 +47,11 @@ export const createServer = (surface: ToolSurface = "stdio"): McpServer => {
 	 * own module. Both calls hit the same `McpServer`, so the
 	 * tools are indistinguishable to a client — `tools/list` is one flat list
 	 * and the portal gateway authorizes all of them identically.
+	 *
+	 * Gated at REGISTRATION on the offerings gate: with the gate
+	 * closed, which is the default, `registerScreenerTools` returns without
+	 * registering anything, so a directory reading `tools/list` sees only
+	 * get_news, get_article and platform_info.
 	 */
 	registerScreenerTools(server);
 	/* The sponsor inquiry: a write to a mounted public route, gated on the

@@ -495,7 +495,14 @@ section("3. the allowlist is enforced by name, before dispatch");
 	check("every listed tool is allowlisted", listed.every((n) => HTTP_TOOL_ALLOWLIST.has(n)), listed.join(","));
 	check("request_memo is NOT listed over HTTP although its gate is open", !listed.includes("request_memo"));
 	check("file_sponsor_inquiry IS listed (gate open)", listed.includes("file_sponsor_inquiry"));
-	check("the reads are listed", ["platform_info", "get_news", "get_article", "search_offerings"].every((n) => listed.includes(n)));
+	check("the reads are listed", ["platform_info", "get_news", "get_article"].every((n) => listed.includes(n)));
+	// Offerings gate closed in this suite: the six offering, sponsor and
+	// screener tools are not registered over HTTP either.
+	check(
+		"no offering, sponsor or screener tool is listed over HTTP by default",
+		["list_offerings", "get_offering", "search_offerings", "compare_offerings", "list_sponsors", "get_sponsor"].every((n) => !listed.includes(n)),
+		listed.join(",")
+	);
 
 	const info = await client.callTool({ name: "platform_info", arguments: {} });
 	const caps = info.structuredContent?.capabilities;

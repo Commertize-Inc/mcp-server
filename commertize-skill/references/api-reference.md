@@ -67,7 +67,6 @@ or unpublished slug.
 All other routes require a session token or a server key and are out of scope:
 `/api/invest`, `/api/investments`, `/api/dividends`, `/api/profile`, `/api/sponsor`,
 `/api/onboarding`, `/api/notifications`, `/api/upload`, `/api/reviews`, `/api/admin`,
-`/api/ai-content`, `/api/carbon-credit`, `/api/oracle/*`, `/api/sumsub/*`,
 `/api/stats/platform` (session required since 2026-09-26).
 
 `/api/docs/content` and `/api/docs/search` are technically open but proxy a

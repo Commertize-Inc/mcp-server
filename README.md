@@ -1,6 +1,6 @@
-# Commertize Agents
+# Commertize MCP server
 
-MCP server for Commertize, the digital capital markets platform for real-world assets.
+Open-source MCP server for Commertize news and commentary. By default it runs locally over stdio, registers three read-only tools and needs no API key or account. Commertize also runs a different, read-only MCP server, listed in the MCP Registry as com.commertize/agents.
 
 This listing is reference information. It is not an offer to sell or a solicitation of an offer to buy any security.
 

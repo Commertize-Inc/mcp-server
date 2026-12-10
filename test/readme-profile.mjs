@@ -27,11 +27,16 @@ resetCounters();
 
 section("certified strings, byte-exact");
 {
-	check("title line is '# ' + apx-63c25d432e", lines[0].startsWith("# ") && apx(lines[0].slice(2)) === "apx-63c25d432e", lines[0]);
-	check("description line is apx-2965904744", lines.some((l) => apx(l) === "apx-2965904744"));
+	// Title (R0) and line 3 (R1) are pinned by sha256 to the approved block in
+	// public-strings.mjs; here only their places in the file.
+	check("title line is a '# ' heading", lines[0].startsWith("# "), lines[0]);
+	check("old title is gone (apx-63c25d432e)", !lines.some((l) => l.startsWith("# ") && apx(l.slice(2)) === "apx-63c25d432e"));
+	check("line 2 is blank and line 3 is prose", lines[1] === "" && lines[2].length > 0 && !lines[2].startsWith("#"), lines[2]);
+	check("old description line is absent from README (apx-2965904744)", !lines.some((l) => apx(l) === "apx-2965904744"));
 	check("disclaimer line is apx-92c1f4514d", lines.some((l) => apx(l) === "apx-92c1f4514d"));
 	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-	check("package.json description is apx-2965904744", apx(pkg.description) === "apx-2965904744", pkg.description);
+	// The package.json description (PJ1) is pinned by sha256 in public-strings.mjs.
+	check("package.json description is no longer apx-2965904744", typeof pkg.description === "string" && apx(pkg.description) !== "apx-2965904744", pkg.description);
 }
 
 section("tool table = working default tools");
@@ -77,11 +82,11 @@ section("README carries no dated route-verification claim and no single-class le
 	check("no 'real estate' in README", !/real[- ]estate/i.test(README));
 }
 
-// AXIOM RULING agent-adoption MCP contracts 2026-10-15, R3-a..R3-d + pin.
+// Legal ruling, agent-adoption MCP contracts 2026-10-15, R3-a..R3-d + pin.
 // The README names no parked surface (inquiries), no gated product area
 // (x402, sandbox, screener), no link to the uncertified agent skill, and no
 // key a reader cannot obtain. Each check is a whole-file count, case-blind.
-section("AXIOM R3: no parked or gated surface, no key, no extra links");
+section("R3: no parked or gated surface, no key, no extra links");
 {
 	for (const word of ["inquir", "x402", "sandbox", "screener", "agent-skill", "Bearer"]) {
 		const count = README.toLowerCase().split(word.toLowerCase()).length - 1;

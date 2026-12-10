@@ -153,6 +153,9 @@ const rangeArgShape = (): Record<string, z.ZodTypeAny> => {
 };
 
 export const registerScreenerTools = (server: McpServer): void => {
+	/* Closed gate = not registered, so not listed. The call-time
+	 * checks below stay as a second layer. */
+	if (config.offeringsDisabled) return;
 	/* ---------------------------------------------------------- */
 	/* search_offerings                                            */
 	/* ---------------------------------------------------------- */

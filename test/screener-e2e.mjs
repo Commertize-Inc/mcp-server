@@ -434,29 +434,28 @@ section("5. the offerings gate closes ALL FOUR new tools");
 		["list_sponsors", {}],
 		["get_sponsor", { sponsor: "sp-1" }],
 	];
+	// The gate is applied at REGISTRATION: a closed gate means
+	// the four tools are absent from tools/list and the protocol refuses them.
+	const gatedListed = (await client.listTools()).tools.map((t) => t.name);
 	for (const [tool, args] of probes) {
-		const { result, payload } = await call(client, tool, args);
+		check(`${tool}: not listed with the gate closed`, !gatedListed.includes(tool), gatedListed.join(","));
+		const { result } = await call(client, tool, args);
 		check(
-			`${tool}: refused by the gate`,
-			result.isError === true && payload.error?.code === "TOOL_DISABLED",
-			payload.error?.code
+			`${tool}: refused as an unknown tool (no envelope, no rows)`,
+			result.isError === true && result.structuredContent === undefined,
+			JSON.stringify(result).slice(0, 200)
 		);
-		check(
-			`${tool}: the refusal says it is policy, not an outage`,
-			/policy state, not an outage/.test(payload.error?.message ?? "")
-		);
-		checkEnvelope(`${tool} gated`, payload);
 	}
 	// Aggregation is not a loophole: sponsor data is listing data.
 	const sponsors = await call(client, "list_sponsors");
 	check(
 		"gated list_sponsors leaks no sponsor rows",
-		Array.isArray(sponsors.payload.sponsors) && sponsors.payload.sponsors.length === 0
+		!Array.isArray(sponsors.payload?.sponsors)
 	);
 	const search = await call(client, "search_offerings");
 	check(
 		"gated search_offerings leaks no offering rows",
-		search.payload.offerings.length === 0 && search.payload.total_available === 0
+		!Array.isArray(search.payload?.offerings)
 	);
 
 	const news = await call(client, "get_news", { limit: 1 });

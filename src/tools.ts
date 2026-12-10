@@ -35,6 +35,7 @@ import {
 	SANDBOX_TOOL_NAMES,
 	SANDBOX_WRITE_TOOL_NAMES,
 } from "./sandboxTools.js";
+import { PLATFORM_READ_TOOL_NAMES } from "./platformTools.js";
 import { SCREENER_TOOL_NAMES } from "./screenerTools.js";
 import { X402_TOOL_NAMES } from "./x402Tools.js";
 import { HTTP_TOOL_ALLOWLIST } from "./httpAllowlist.js";
@@ -631,7 +632,9 @@ export const registerTools = (
 					...(offeringsListed ? ["list_offerings", "get_offering"] : []),
 					// Upstream route not mounted in production; see the gate block
 					// below `registerTools` for the probe that established it.
-					...(config.disclosureDisabled ? [] : ["get_disclosure_package"]),
+					// Offering data, so the offerings gate applies too (same
+					// expression as `registerDisclosureTool`).
+					...(config.disclosureDisabled || config.offeringsDisabled ? [] : ["get_disclosure_package"]),
 					"get_news",
 					"get_article",
 					"platform_info",
@@ -649,6 +652,8 @@ export const registerTools = (
 					// `registerSandboxTools` returns on. One predicate, two readers.
 					...(config.sandboxDisabled ? [] : SANDBOX_TOOL_NAMES),
 					...(config.x402Disabled ? [] : X402_TOOL_NAMES),
+					// Same predicate `registerPlatformTools` returns on.
+					...(config.platformReadsDisabled ? [] : PLATFORM_READ_TOOL_NAMES),
 				]),
 			};
 			const file = path.join(CONTENT_DIR, "platform-info.md");
@@ -703,7 +708,10 @@ export const registerTools = (
  */
 
 export const registerDisclosureTool = (server: McpServer): void => {
-	if (config.disclosureDisabled) return;
+	/* Offering data: a closed offerings gate (default, malformed or kill
+	 * switch) keeps it unregistered whatever the disclosure opt-in says. The
+	 * call-time offerings check below stays as a second layer. */
+	if (config.disclosureDisabled || config.offeringsDisabled) return;
 
 /* ---------------------------------------------------------- */
 /* get_disclosure_package                                      */

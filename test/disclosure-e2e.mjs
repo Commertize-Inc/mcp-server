@@ -71,23 +71,40 @@ section("closed by default");
 		COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
 		COMMERTIZE_MCP_DISABLE_DISCLOSURE: "",
 	});
+	// The offerings gate is closed here, so the disclosure opt-in alone does
+	// not register the tool: it reads offering data.
 	const { tools } = await client.listTools();
 	check(
-		"registered",
-		tools.some((t) => t.name === "get_disclosure_package")
+		"offerings gate closed: not registered even with the disclosure opt-in",
+		!tools.some((t) => t.name === "get_disclosure_package")
 	);
+	const { result } = await call(client, "get_disclosure_package", {
+		offering_id: "off-1",
+	});
+	check(
+		"gate: protocol refusal, no envelope, no package",
+		result.isError === true && result.structuredContent === undefined
+	);
+	check("gate: upstream never called", hits.length === 0);
+	await client.close();
+}
+
+section("both gates open: registered, offering id only");
+{
+	const client = await connect({
+		COMMERTIZE_API_BASE_URL: BASE,
+		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+		COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
+		COMMERTIZE_MCP_DISABLE_DISCLOSURE: "",
+	});
+	const { tools } = await client.listTools();
 	const tool = tools.find((t) => t.name === "get_disclosure_package");
+	check("registered", tool != null);
 	check(
 		"takes only an offering id",
 		JSON.stringify(Object.keys(tool?.inputSchema?.properties ?? {})) ===
 			JSON.stringify(["offering_id"])
 	);
-	const { payload } = await call(client, "get_disclosure_package", {
-		offering_id: "off-1",
-	});
-	check("gate: TOOL_DISABLED", payload.error?.code === "TOOL_DISABLED");
-	check("gate: no package", payload.package === null);
-	check("gate: upstream never called", hits.length === 0);
 	await client.close();
 }
 

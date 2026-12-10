@@ -133,4 +133,52 @@ section("4. control: the gate, and only the gate, hides the six");
 	await killed.close();
 }
 
+section("5. the disclosure opt-in cannot reopen an offering tool while the offerings gate is closed");
+{
+	/* get_disclosure_package reads offering data, so the offerings gate decides
+	 * whether it exists, whatever the disclosure opt-in says. */
+	for (const [label, env] of [
+		["DISCLOSURE=1, offerings closed", { ...CLOSED, COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1" }],
+		[
+			"DISCLOSURE=1, ENABLE_OFFERINGS=1 + kill switch",
+			{
+				...CLOSED,
+				COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
+				COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+				COMMERTIZE_MCP_DISABLE_OFFERINGS: "1",
+			},
+		],
+	]) {
+		const c = await connect(env);
+		const listed = (await c.listTools()).tools.map((t) => t.name).sort();
+		check(`${label}: tools/list is exactly the three`, JSON.stringify(listed) === JSON.stringify(PUBLISHED), listed.join(","));
+		const p = (await c.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+		check(
+			`${label}: platform_info.capabilities.tools is exactly the three`,
+			JSON.stringify([...(p.capabilities?.tools ?? [])].sort()) === JSON.stringify(PUBLISHED),
+			JSON.stringify(p.capabilities?.tools)
+		);
+		await c.close();
+	}
+	// Control: both gates open, the tool is listed (the rows above are about the gate).
+	const open = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1", COMMERTIZE_MCP_ENABLE_OFFERINGS: "1" });
+	const ol = (await open.listTools()).tools.map((t) => t.name);
+	check("control: DISCLOSURE=1 + ENABLE_OFFERINGS=1 lists get_disclosure_package", ol.includes("get_disclosure_package"), ol.join(","));
+	await open.close();
+}
+
+section("6. platform_info lists the platform read tools when they are registered");
+{
+	const c = await connect({ ...CLOSED, COMMERTIZE_MCP_ENABLE_PLATFORM_READS: "1" });
+	const listed = (await c.listTools()).tools.map((t) => t.name).sort();
+	const p = (await c.callTool({ name: "platform_info", arguments: {} })).structuredContent ?? {};
+	check("control: platform reads add tools to tools/list", listed.length > PUBLISHED.length, listed.join(","));
+	check(
+		"PLATFORM_READS=1: platform_info.capabilities.tools equals tools/list",
+		JSON.stringify([...(p.capabilities?.tools ?? [])].sort()) === JSON.stringify(listed),
+		JSON.stringify(p.capabilities?.tools)
+	);
+	await c.close();
+}
+
 process.exit(summary("published surface") === 0 ? 0 : 1);

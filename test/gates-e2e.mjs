@@ -155,15 +155,19 @@ section("2. a closed tool cannot be called at all");
 section("3. gate open: all three tools return");
 /* ------------------------------------------------------------------ */
 {
-	const client = await connect(allOn());
+	// get_disclosure_package reads offering data, so it also needs the
+	// offerings gate open; that adds the six offering tools to the surface.
+	const OFFERING_TOOLS = ["list_offerings", "get_offering", "search_offerings", "compare_offerings", "list_sponsors", "get_sponsor"];
+	const client = await connect({ ...allOn(), COMMERTIZE_MCP_ENABLE_OFFERINGS: "1", COMMERTIZE_MCP_DISABLE_OFFERINGS: "" });
 	const listed = (await client.listTools()).tools.map((t) => t.name);
 	for (const name of GATED) {
 		check(`${name} present in tools/list when enabled`, listed.includes(name));
 	}
 	check(
-		"the open surface is the default three plus exactly these three",
-		listed.length === DEFAULT_TOOLS.length + GATED.length,
-		String(listed.length)
+		"the open surface is the default three plus the six offering tools plus exactly these three",
+		JSON.stringify([...listed].sort()) ===
+			JSON.stringify([...DEFAULT_TOOLS, ...OFFERING_TOOLS, ...GATED].sort()),
+		listed.join(",")
 	);
 
 	const payload = await info(client);

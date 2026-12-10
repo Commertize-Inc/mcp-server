@@ -192,6 +192,10 @@ const ON = {
 	COMMERTIZE_MCP_DISABLE_MEMO: "",
 	COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
 	COMMERTIZE_MCP_DISABLE_DISCLOSURE: "",
+	// get_disclosure_package also needs the offerings gate open to be
+	// registered, and the offering tools belong in the sweep too.
+	COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+	COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
 };
 
 const PAYMENT = Buffer.from(

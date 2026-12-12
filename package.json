@@ -2,7 +2,7 @@
 	"name": "commertize-mcp-server",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Read-only MCP, no API key: Commertize Work tasks, agent passport status and docs search.",
+	"description": "MCP server for Commertize, the digital capital markets platform for real-world assets.",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/Commertize-Inc/mcp-server.git"

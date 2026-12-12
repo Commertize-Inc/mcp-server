@@ -27,16 +27,17 @@ resetCounters();
 
 section("certified strings, byte-exact");
 {
-	// Retired pin (g) title apx-63c25d432e: "Ruling A1 2026-12-12:title = B1 'Commertize public MCP server' (registry title)."
+	// Retired pin (g) title apx-63c25d432e: "Ruling A1 2026-12-12: title = B1 'Commertize public MCP server' (registry title)."
 	check("title line is '# ' + apx-28ba49fa82 (B1)", lines[0].startsWith("# ") && apx(lines[0].slice(2)) === "apx-28ba49fa82", lines[0]);
-	// Retired pin (g) description apx-2965904744: "Ruling A1 2026-12-12:description = B2 (registry description), README and package.json."
+	// Retired README-line pin (g) description apx-2965904744: "Ruling A1 2026-12-12: description = B2 (registry description), README and package.json."
 	check("description line is apx-e6a64b525b (B2)", lines.some((l) => apx(l) === "apx-e6a64b525b"));
-	// Retired pin (a1) disclaimer apx-92c1f4514d: "Ruling A1 2026-12-12:this disclaimer went with the RWA description; B2 does not mention assets, offerings or tokenizing."
+	// Retired pin (a1) disclaimer apx-92c1f4514d: "Ruling A1 2026-12-12: this disclaimer went with the RWA description; B2 does not mention assets, offerings or tokenizing."
+	// Ruling A1.1 2026-12-12: package.json pin stays apx-2965904744 until the later package.json PR re-pins it to B2.
 	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-	check("package.json description is apx-e6a64b525b (B2)", apx(pkg.description) === "apx-e6a64b525b", pkg.description);
+	check("package.json description is apx-2965904744", apx(pkg.description) === "apx-2965904744", pkg.description);
 }
 
-// Retired pin (d) tools table: "Ruling A1 2026-12-12:the README describes the remote endpoint; tools are the B4 line, re-verified via tools/list."
+// Retired pin (d) tools table: "Ruling A1 2026-12-12: the README describes the remote endpoint; tools are the B4 line, re-verified via tools/list."
 section("tools line = B4, byte-exact; no tool of this repo's server named");
 const B4 =
 	"Tools: work_board, work_task, passport_lookup, docs_search. It reads Commertize Work tasks, agent passport status and the docs; no tool signs, pays, or buys or sells anything.";
@@ -82,7 +83,7 @@ section("R3:no parked or gated surface, no key, no extra links");
 	}
 	check("no 'anonymous mode' sentence (R3-a; false once /mcp/public exists)", !/anonymous mode/i.test(README));
 	check("no Public API link line (R3-c)", !lines.some((l) => l.startsWith("- Public API:")));
-	// Retired pin (e) R3-d tests paragraph apx-26d3e728af: "Ruling A1 2026-12-12:the README no longer documents building or testing this code."
+	// Retired pin (e) R3-d tests paragraph apx-26d3e728af: "Ruling A1 2026-12-12: the README no longer documents building or testing this code."
 	check("closing line is apx-c570061e40 (R3-e)", lines.some((l) => apx(l) === "apx-c570061e40"));
 	check("License line is apx-9706e81edd", lines.some((l) => apx(l) === "apx-9706e81edd"));
 	check("Privacy link is apx-e6bdd33092", lines.some((l) => apx(l) === "apx-e6bdd33092"));

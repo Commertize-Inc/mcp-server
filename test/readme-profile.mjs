@@ -2,10 +2,10 @@
  * The public README is directory copy: Glama and other registries republish it
  * as-is. This suite pins three things about it.
  *
- *   1. The tool table names exactly the tools a default build registers AND
- *      that return data today (no offering, sponsor, memo, inquiry, sandbox
- *      or x402 tool appears anywhere in the file).
- *   2. The title, description and disclaimer lines are byte-identical to the
+ *   1. The tools line is the cleared B4 string for the remote endpoint, and no
+ *      tool this repo's server registers (default or gated: offering, sponsor,
+ *      memo, inquiry, sandbox, x402) appears anywhere in the file.
+ *   2. The title, description and closing lines are byte-identical to the
  *      certified strings (sha1 prefix ids), so an edit cannot drift them.
  *   3. glama.json is valid JSON naming the schema and at least one maintainer.
  */
@@ -27,35 +27,29 @@ resetCounters();
 
 section("certified strings, byte-exact");
 {
-	check("title line is '# ' + apx-63c25d432e", lines[0].startsWith("# ") && apx(lines[0].slice(2)) === "apx-63c25d432e", lines[0]);
-	check("description line is apx-2965904744", lines.some((l) => apx(l) === "apx-2965904744"));
-	check("disclaimer line is apx-92c1f4514d", lines.some((l) => apx(l) === "apx-92c1f4514d"));
+	// Retired pin (g) title apx-63c25d432e: "Ruling A1 2026-12-12: title = B1 'Commertize public MCP server' (registry title)."
+	check("title line is '# ' + apx-28ba49fa82 (B1)", lines[0].startsWith("# ") && apx(lines[0].slice(2)) === "apx-28ba49fa82", lines[0]);
+	// Retired README-line pin (g) description apx-2965904744: "Ruling A1 2026-12-12: description = B2 (registry description), README and package.json."
+	check("description line is apx-e6a64b525b (B2)", lines.some((l) => apx(l) === "apx-e6a64b525b"));
+	// Retired pin (a1) disclaimer apx-92c1f4514d: "Ruling A1 2026-12-12: this disclaimer went with the RWA description; B2 does not mention assets, offerings or tokenizing."
+	// Ruling A1.1 2026-12-12: package.json pin stays apx-2965904744 until the later package.json PR re-pins it to B2.
 	const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
 	check("package.json description is apx-2965904744", apx(pkg.description) === "apx-2965904744", pkg.description);
 }
 
-section("tool table = working default tools");
-const WORKING = ["get_news", "get_article", "platform_info"];
+// Retired pin (d) tools table: "Ruling A1 2026-12-12: the README describes the remote endpoint; tools are the B4 line, re-verified via tools/list."
+section("tools line = B4, byte-exact; no tool of this repo's server named");
+const B4 =
+	"Tools: work_board, work_task, passport_lookup, docs_search. It reads Commertize Work tasks, agent passport status and the docs; no tool signs, pays, or buys or sells anything.";
 {
 	const start = lines.indexOf("## Tools");
-	const table = [];
-	for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) {
-		const m = /^\| `([a-z_0-9]+)` \|/.exec(lines[i]);
-		if (m) table.push(m[1]);
-	}
 	check("README has a '## Tools' section", start >= 0);
-	check("table lists exactly the working tools", JSON.stringify(table) === JSON.stringify(WORKING), table.join(","));
+	const toolsLines = [];
+	for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) toolsLines.push(lines[i]);
+	check("B4 tools line is present byte-exact under '## Tools'", start >= 0 && toolsLines.includes(B4));
 
-	const client = await connect();
-	const { tools } = await client.listTools();
-	await client.close();
-	const registered = new Set(tools.map((t) => t.name));
-	for (const name of table) {
-		check(`${name} is registered by a default build`, registered.has(name));
-	}
-
-	// Every OTHER registered or gated tool name must be absent from the file,
-	// so the README can never advertise a tool that refuses or is unregistered.
+	// No registered or gated tool name of THIS repo's server may appear in the
+	// file: the README describes the remote endpoint, not this code.
 	const gatedClient = await connect({
 		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
 		COMMERTIZE_MCP_ENABLE_SANDBOX: "1",
@@ -66,8 +60,8 @@ const WORKING = ["get_news", "get_article", "platform_info"];
 	});
 	const all = (await gatedClient.listTools()).tools.map((t) => t.name);
 	await gatedClient.close();
-	check("positive control: the gated sweep sees more than the working set", all.length > WORKING.length + 10, String(all.length));
-	const leaked = all.filter((n) => !WORKING.includes(n) && README.includes(n));
+	check("positive control: the gated sweep sees more than 13 tools", all.length > 13, String(all.length));
+	const leaked = all.filter((n) => README.includes(n));
 	check("no non-working tool name appears anywhere in README", leaked.length === 0, leaked.join(","));
 }
 
@@ -77,11 +71,11 @@ section("README carries no dated route-verification claim and no single-class le
 	check("no 'real estate' in README", !/real[- ]estate/i.test(README));
 }
 
-// AXIOM RULING agent-adoption MCP contracts 2026-10-15, R3-a..R3-d + pin.
+// Ruling agent-adoption MCP contracts 2026-10-15, R3-a..R3-d + pin.
 // The README names no parked surface (inquiries), no gated product area
 // (x402, sandbox, screener), no link to the uncertified agent skill, and no
 // key a reader cannot obtain. Each check is a whole-file count, case-blind.
-section("AXIOM R3: no parked or gated surface, no key, no extra links");
+section("R3:no parked or gated surface, no key, no extra links");
 {
 	for (const word of ["inquir", "x402", "sandbox", "screener", "agent-skill", "Bearer"]) {
 		const count = README.toLowerCase().split(word.toLowerCase()).length - 1;
@@ -89,9 +83,7 @@ section("AXIOM R3: no parked or gated surface, no key, no extra links");
 	}
 	check("no 'anonymous mode' sentence (R3-a; false once /mcp/public exists)", !/anonymous mode/i.test(README));
 	check("no Public API link line (R3-c)", !lines.some((l) => l.startsWith("- Public API:")));
-	const testsText =
-		"Runs the offline suites. The live-network suite is opt-in: `COMMERTIZE_MCP_LIVE_TESTS=1 npm test`, or\n`npm run test:live` on its own.";
-	check("tests paragraph is apx-26d3e728af (R3-d)", apx(testsText) === "apx-26d3e728af" && README.includes(`\n${testsText}\n`));
+	// Retired pin (e) R3-d tests paragraph apx-26d3e728af: "Ruling A1 2026-12-12: the README no longer documents building or testing this code."
 	check("closing line is apx-c570061e40 (R3-e)", lines.some((l) => apx(l) === "apx-c570061e40"));
 	check("License line is apx-9706e81edd", lines.some((l) => apx(l) === "apx-9706e81edd"));
 	check("Privacy link is apx-e6bdd33092", lines.some((l) => apx(l) === "apx-e6bdd33092"));

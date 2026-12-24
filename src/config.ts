@@ -13,6 +13,13 @@ const int = (raw: string | undefined, fallback: number): number => {
 	return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 };
 
+/**
+ * A kill switch fails CLOSED: unset, empty or exactly "0" means "not set";
+ * every other value, including a malformed one, means "stop".
+ */
+const killSwitchSet = (raw: string | undefined): boolean =>
+	raw !== undefined && raw !== "" && raw !== "0";
+
 export const config = {
 	/** Base URL of the Commertize public API. */
 	apiBaseUrl: (
@@ -44,18 +51,23 @@ export const config = {
 	requestTimeoutMs: int(process.env.COMMERTIZE_REQUEST_TIMEOUT_MS, 10_000),
 
 	/**
-	 * Gate for the offerings tools. `list_offerings` /
-	 * `get_offering` return listing data only when
+	 * Gate for the offerings tools, applied at REGISTRATION: with it closed,
+	 * `list_offerings`, `get_offering`, the four screener tools and
+	 * `get_disclosure_package` are not registered at all. They are listed, and
+	 * return listing data, only when
 	 * `COMMERTIZE_MCP_ENABLE_OFFERINGS=1` (exact string) AND the emergency
-	 * kill switch `COMMERTIZE_MCP_DISABLE_OFFERINGS` is not "1".
+	 * kill switch `COMMERTIZE_MCP_DISABLE_OFFERINGS` is unset, empty or
+	 * exactly "0".
 	 *
 	 * The default is DISABLED. Offering data can include Rule 506(b)
 	 * offerings, and 506(b) permits no general solicitation.
 	 * A missing, empty, or malformed environment therefore
-	 * must not open the gate — only the exact value "1" does.
+	 * must not open the gate — only the exact value "1" does. The kill switch
+	 * fails the other way: any other non-empty value ("true", "yes", "1 ")
+	 * closes the gate, so a mistyped emergency stop still stops.
 	 */
 	offeringsDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_OFFERINGS === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_OFFERINGS) ||
 		process.env.COMMERTIZE_MCP_ENABLE_OFFERINGS !== "1",
 
 	/**
@@ -74,7 +86,7 @@ export const config = {
 	 * unset, empty, "true", "yes", "on" are all off.
 	 */
 	sandboxDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_SANDBOX === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_SANDBOX) ||
 		process.env.COMMERTIZE_MCP_ENABLE_SANDBOX !== "1",
 
 	/**
@@ -85,7 +97,7 @@ export const config = {
 	 * terms nobody has approved should not appear in a tool list.
 	 */
 	x402Disabled:
-		process.env.COMMERTIZE_MCP_DISABLE_X402 === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_X402) ||
 		process.env.COMMERTIZE_MCP_ENABLE_X402 !== "1",
 
 	/**
@@ -115,7 +127,7 @@ export const config = {
 	 * route answers, and `AGENTS_MEMO_DISCOVERABLE=1` on the same API.
 	 */
 	memoDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_MEMO === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_MEMO) ||
 		process.env.COMMERTIZE_MCP_ENABLE_MEMO !== "1",
 
 	/**
@@ -128,7 +140,7 @@ export const config = {
 	 * on the same day. One flag per deployable unit.
 	 */
 	disclosureDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_DISCLOSURE === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_DISCLOSURE) ||
 		process.env.COMMERTIZE_MCP_ENABLE_DISCLOSURE !== "1",
 
 	/**
@@ -154,7 +166,7 @@ export const config = {
 	 * API that records the attribution.
 	 */
 	inquiryDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_INQUIRY === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_INQUIRY) ||
 		process.env.COMMERTIZE_MCP_ENABLE_INQUIRY !== "1",
 
 	/**
@@ -166,7 +178,7 @@ export const config = {
 	 * string "1" opens it, and DISABLE beats ENABLE.
 	 */
 	platformReadsDisabled:
-		process.env.COMMERTIZE_MCP_DISABLE_PLATFORM_READS === "1" ||
+		killSwitchSet(process.env.COMMERTIZE_MCP_DISABLE_PLATFORM_READS) ||
 		process.env.COMMERTIZE_MCP_ENABLE_PLATFORM_READS !== "1",
 
 	/* ---------------------------------------------------------------- */

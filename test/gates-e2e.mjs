@@ -57,17 +57,13 @@ const allOn = () =>
 
 /** The surface a default, unconfigured server must show. Exact set. */
 const DEFAULT_TOOLS = [
-	"list_offerings",
-	"get_offering",
 	"get_news",
 	"get_article",
 	// get_platform_stats is REMOVED (2026-09-26): the backend now
 	// requires a signed-in session, and the counts must not reach agents.
 	"platform_info",
-	"search_offerings",
-	"compare_offerings",
-	"list_sponsors",
-	"get_sponsor",
+	// The six offering, sponsor and screener tools are gated at registration
+	// on the offerings gate (published-surface.mjs).
 ];
 
 const info = async (client) => {
@@ -112,7 +108,7 @@ section("1. default server: neither tool exists, in either document");
 	 * check that fails if someone "fixes" the manifest by not registering
 	 * anything. */
 	check(
-		"the default surface is exactly the nine deployed tools",
+		"the default surface is exactly the three published tools",
 		JSON.stringify([...listed].sort()) ===
 			JSON.stringify([...DEFAULT_TOOLS].sort()),
 		listed.join(",")
@@ -159,15 +155,19 @@ section("2. a closed tool cannot be called at all");
 section("3. gate open: all three tools return");
 /* ------------------------------------------------------------------ */
 {
-	const client = await connect(allOn());
+	// get_disclosure_package reads offering data, so it also needs the
+	// offerings gate open; that adds the six offering tools to the surface.
+	const OFFERING_TOOLS = ["list_offerings", "get_offering", "search_offerings", "compare_offerings", "list_sponsors", "get_sponsor"];
+	const client = await connect({ ...allOn(), COMMERTIZE_MCP_ENABLE_OFFERINGS: "1", COMMERTIZE_MCP_DISABLE_OFFERINGS: "" });
 	const listed = (await client.listTools()).tools.map((t) => t.name);
 	for (const name of GATED) {
 		check(`${name} present in tools/list when enabled`, listed.includes(name));
 	}
 	check(
-		"the open surface is the default nine plus exactly these three",
-		listed.length === DEFAULT_TOOLS.length + GATED.length,
-		String(listed.length)
+		"the open surface is the default three plus the six offering tools plus exactly these three",
+		JSON.stringify([...listed].sort()) ===
+			JSON.stringify([...DEFAULT_TOOLS, ...OFFERING_TOOLS, ...GATED].sort()),
+		listed.join(",")
 	);
 
 	const payload = await info(client);
@@ -273,6 +273,57 @@ section("5. the parse is fail-closed");
 		DEFAULT_TOOLS.every((n) => listedKilled.includes(n))
 	);
 	await killed.close();
+}
+
+/* ------------------------------------------------------------------ */
+section("6. every kill switch fails closed: ENABLE=1 + DISABLE=\"true\"");
+/* ------------------------------------------------------------------ */
+{
+	/*
+	 * Review F-1 (mcp-server #51 @ a3eaf158): only the offerings gate used the
+	 * fail-closed kill-switch parse; the other six compared DISABLE === "1",
+	 * so a typed "true" left them open. One case per gate, each with a
+	 * control (DISABLE="") proving the probe tool really appears when the
+	 * gate is open, so a red here is about the kill switch and nothing else.
+	 */
+	const { SANDBOX_TOOL_NAMES } = await import("../dist/sandboxTools.js");
+	const { X402_TOOL_NAMES } = await import("../dist/x402Tools.js");
+	const { PLATFORM_READ_TOOL_NAMES } = await import("../dist/platformTools.js");
+	const OFFERINGS_ON = {
+		COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+		COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
+	};
+	const CASES = [
+		{ gate: "OFFERINGS", probe: "list_offerings", extra: {} },
+		{ gate: "SANDBOX", probe: SANDBOX_TOOL_NAMES[0], extra: {} },
+		{ gate: "X402", probe: X402_TOOL_NAMES[0], extra: {} },
+		{ gate: "MEMO", probe: "request_memo", extra: {} },
+		// The disclosure tool reads offering data: it also needs offerings open.
+		{ gate: "DISCLOSURE", probe: "get_disclosure_package", extra: OFFERINGS_ON },
+		{ gate: "INQUIRY", probe: "file_sponsor_inquiry", extra: {} },
+		{ gate: "PLATFORM_READS", probe: PLATFORM_READ_TOOL_NAMES[0], extra: {} },
+	];
+	for (const { gate, probe, extra } of CASES) {
+		const listedWith = async (disable) => {
+			const c = await connect({
+				...extra,
+				[`COMMERTIZE_MCP_ENABLE_${gate}`]: "1",
+				[`COMMERTIZE_MCP_DISABLE_${gate}`]: disable,
+			});
+			const names = (await c.listTools()).tools.map((t) => t.name);
+			await c.close();
+			return names;
+		};
+		const open = await listedWith("");
+		check(`control: ${gate} ENABLE=1 DISABLE="" lists ${probe}`, open.includes(probe), open.join(","));
+		const killed = await listedWith("true");
+		check(
+			`${gate} ENABLE=1 DISABLE="true" stays closed (${probe} absent)`,
+			!killed.includes(probe),
+			killed.join(",")
+		);
+		check(`control: ${gate} killed server still serves the default tools`, DEFAULT_TOOLS.every((n) => killed.includes(n)));
+	}
 }
 
 process.exit(summary("gates e2e") === 0 ? 0 : 1);

@@ -192,6 +192,10 @@ const ON = {
 	COMMERTIZE_MCP_DISABLE_MEMO: "",
 	COMMERTIZE_MCP_ENABLE_DISCLOSURE: "1",
 	COMMERTIZE_MCP_DISABLE_DISCLOSURE: "",
+	// get_disclosure_package also needs the offerings gate open to be
+	// registered, and the offering tools belong in the sweep too.
+	COMMERTIZE_MCP_ENABLE_OFFERINGS: "1",
+	COMMERTIZE_MCP_DISABLE_OFFERINGS: "",
 };
 
 const PAYMENT = Buffer.from(
@@ -259,8 +263,8 @@ section("gate open: listed, advertised, and honest about what it does");
 		info.capabilities.write_tools.includes("x402_fetch"),
 	);
 	check(
-		"platform_info still says this server cannot transact securities",
-		info.capabilities.can_transact === false,
+		"platform_info says this server can transact while x402_fetch is registered",
+		info.capabilities.can_transact === true,
 	);
 
 	/*

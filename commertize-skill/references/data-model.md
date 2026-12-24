@@ -40,7 +40,6 @@ Only `ACTIVE`, `FULLY_FUNDED`, and `TOKENIZING` appear in the public list respon
 | `totalTokenSupply` | All tokens minted for the asset |
 | `tokensForInvestors` | Tokens available in this offering |
 | `tokensForSponsor` | Tokens retained by the sponsor |
-| `tokensForTreasury` | Tokens held in the platform treasury |
 | `tokenPrice` | Price per token in the offering currency |
 | `minInvestmentTokens` | Minimum tokens per subscription |
 | `maxInvestmentTokens` | Per-investor cap; absent means none disclosed |

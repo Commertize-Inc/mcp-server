@@ -35,6 +35,7 @@ import {
 	SANDBOX_TOOL_NAMES,
 	SANDBOX_WRITE_TOOL_NAMES,
 } from "./sandboxTools.js";
+import { PLATFORM_READ_TOOL_NAMES } from "./platformTools.js";
 import { SCREENER_TOOL_NAMES } from "./screenerTools.js";
 import { X402_TOOL_NAMES } from "./x402Tools.js";
 import { HTTP_TOOL_ALLOWLIST } from "./httpAllowlist.js";
@@ -117,7 +118,7 @@ const fail = (
 };
 
 const OFFERINGS_DISABLED_MESSAGE =
-	"The offerings tools are disabled on this server instance. They are off by default and require an explicit COMMERTIZE_MCP_ENABLE_OFFERINGS=1 (and no COMMERTIZE_MCP_DISABLE_OFFERINGS=1 override). No listing data will be returned.";
+	"The offerings tools are disabled on this server instance. They are off by default and require an explicit COMMERTIZE_MCP_ENABLE_OFFERINGS=1. No listing data will be returned.";
 
 const disabled = (emptyPayload: Record<string, unknown>): CallToolResult =>
 	toResult(
@@ -170,7 +171,12 @@ export const registerTools = (
 	/* ---------------------------------------------------------- */
 	/* list_offerings                                              */
 	/* ---------------------------------------------------------- */
-	server.registerTool(
+	/* Gated at REGISTRATION on the offerings gate: closed by
+	 * default, so list_offerings and get_offering are absent from tools/list,
+	 * not merely refused when called. The call-time check stays as a second
+	 * layer. */
+	const offeringsListed = !config.offeringsDisabled;
+	if (offeringsListed) server.registerTool(
 		"list_offerings",
 		{
 			title: "List Commertize marketplace offerings",
@@ -291,7 +297,7 @@ export const registerTools = (
 	/* ---------------------------------------------------------- */
 	/* get_offering                                                */
 	/* ---------------------------------------------------------- */
-	server.registerTool(
+	if (offeringsListed) server.registerTool(
 		"get_offering",
 		{
 			title: "Get one Commertize offering",
@@ -558,7 +564,7 @@ export const registerTools = (
 		{
 			title: "About Commertize",
 			description:
-				"Curated reference text an agent should read before using the other tools: what Commertize is, what it lists, how offerings are structured, how investor and sponsor verification works, and exactly what agents can and cannot do through public interfaces. Static text, not live data.",
+				"Static reference text about Commertize and this server, plus a machine-readable list of the tools this server registers. Read it first. Not live data.",
 			inputSchema: {},
 			outputSchema: {
 				...envelopeShape,
@@ -617,16 +623,23 @@ export const registerTools = (
 				// here would have gone on claiming a write surface `tools/list` no
 				// longer carries.
 				read_only: writeTools.length === 0,
-				// The reads need none; `request_memo` needs COMMERTIZE_AGENT_KEY.
-				requires_authentication: false,
-				can_transact: false,
+				// stdio needs no credential. The HTTP surface is the keyed
+				// deployment: every request needs a bearer key, so it says true.
+				requires_authentication: surface === "http",
+				// Derived like `read_only`: true exactly when the payment tool is
+				// registered on this surface (`x402_fetch` relays a payment the
+				// caller signed, which completes a transaction). Same predicate
+				// as `registerX402Tools`, filtered to the surface.
+				can_transact: onSurface(config.x402Disabled ? [] : ["x402_fetch"]).length > 0,
 				write_tools: writeTools,
 				tools: onSurface([
-					"list_offerings",
-					"get_offering",
+					// Same predicate as the registration above.
+					...(offeringsListed ? ["list_offerings", "get_offering"] : []),
 					// Upstream route not mounted in production; see the gate block
 					// below `registerTools` for the probe that established it.
-					...(config.disclosureDisabled ? [] : ["get_disclosure_package"]),
+					// Offering data, so the offerings gate applies too (same
+					// expression as `registerDisclosureTool`).
+					...(config.disclosureDisabled || config.offeringsDisabled ? [] : ["get_disclosure_package"]),
 					"get_news",
 					"get_article",
 					"platform_info",
@@ -637,12 +650,15 @@ export const registerTools = (
 					// asserts this list against `tools/list`. A second hand-written
 					// copy of the screener tool names is how it would come to
 					// under-report them.
-					...SCREENER_TOOL_NAMES,
+					// Registered only with the offerings gate open (screenerTools.ts).
+					...(offeringsListed ? SCREENER_TOOL_NAMES : []),
 					// Same reasoning, plus a gate: these are registered only when the
 					// opt-in is set, so the condition here is the same expression
 					// `registerSandboxTools` returns on. One predicate, two readers.
 					...(config.sandboxDisabled ? [] : SANDBOX_TOOL_NAMES),
 					...(config.x402Disabled ? [] : X402_TOOL_NAMES),
+					// Same predicate `registerPlatformTools` returns on.
+					...(config.platformReadsDisabled ? [] : PLATFORM_READ_TOOL_NAMES),
 				]),
 			};
 			const file = path.join(CONTENT_DIR, "platform-info.md");
@@ -697,7 +713,10 @@ export const registerTools = (
  */
 
 export const registerDisclosureTool = (server: McpServer): void => {
-	if (config.disclosureDisabled) return;
+	/* Offering data: a closed offerings gate (default, malformed or kill
+	 * switch) keeps it unregistered whatever the disclosure opt-in says. The
+	 * call-time offerings check below stays as a second layer. */
+	if (config.disclosureDisabled || config.offeringsDisabled) return;
 
 /* ---------------------------------------------------------- */
 /* get_disclosure_package                                      */
